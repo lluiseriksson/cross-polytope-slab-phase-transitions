@@ -283,6 +283,23 @@ def run_block3():
                 "vol_exact": f"{vol.numerator}/{vol.denominator}",
             }
 
+    # Certify V_1(f_n, 2/n) < V_1(a^*(n, 2/n), 2/n) for ALL n >= 5 (proving t_jump(n) > 2/n for all n >= 5!)
+    for n in range(5, 120):
+        v_fn = eval_P_n_direct_arb(n, arb(2) / arb(n).sqrt())
+        v_cap = arb(1) - arb(n - 4) * (arb(n - 2) ** (n - 2)) / (arb(n) ** (n - 1))
+        assert v_cap > v_fn, f"Expected V1(a^*, 2/n) > V1(f_n, 2/n) at n={n}"
+
+    # Uniform tail for ALL n >= 120 (u = 1/n in [0, 1/120]) at c = 2:
+    min_tc_gap = arb(1)
+    for idx in range(20):
+        u_iv = mk_iv(Fraction(idx, 120 * 20), Fraction(idx + 1, 120 * 20))
+        _, p_hi = P_n_bounds_u(arb(2), u_iv)
+        tail_cap = (arb(1) - arb(4) * u_iv) * ((arb(1) - arb(2) * u_iv) * log1m_div_u(arb(2), u_iv)).exp()
+        gap_tc = (arb(1) - tail_cap) - p_hi
+        assert gap_tc > 0, f"Uniform V1(a^*,2/n) > V1(f_n,2/n) failed at idx={idx}"
+        if gap_tc.lower() < min_tc_gap.lower():
+            min_tc_gap = gap_tc
+
     jumps = {}
     for n in range(5, 13):
         P = P_n_coeffs_Q(n)
@@ -308,7 +325,11 @@ def run_block3():
             "inv_sqrt_n": arb_iv_dict(hi_iv, 12),
             "vol_at_jump": arb_iv_dict(v_jump, 12),
         }
-    return {"rational_tc": rational_tc, "first_order_jumps": jumps}
+    return {
+        "rational_tc": rational_tc,
+        "all_n_ge_5_tc_gap_min_n_ge_120": min_tc_gap.lower().str(8, radius=False),
+        "first_order_jumps": jumps,
+    }
 
 
 def run_block4():
@@ -725,6 +746,27 @@ def run_block7():
 
 def run_block8():
     s2 = arb(2).sqrt()
+    # Part A: Uniform proof that A_1(f_2, 3/(n+2)) > A_1(f_1, 3/(n+2)) for EVERY integer n >= 3!
+    # Exact check for n = 3..24:
+    for n in range(3, 25):
+        t = arb(3) / arb(n + 2)
+        u2 = s2 * t
+        diff = (arb(1) / s2) * ((arb(1) - u2) ** (n - 2)) * (arb(1) + arb(n - 2) * u2) - ((arb(1) - t) ** (n - 1))
+        assert diff > 0, f"Expected A1(f2) > A1(f1) at t=3/(n+2) for n={n}"
+    # Uniform check over u = 1/(n+2) in [0, 1/27] (all n >= 25):
+    min_sec_lr = arb(10)
+    for idx in range(20):
+        u_iv = mk_iv(Fraction(idx, 27 * 20), Fraction(idx + 1, 27 * 20))
+        lr = (
+            (arb(1) - arb(4) * u_iv) * log1m_div_u(arb(3) * s2, u_iv)
+            - (arb(1) - arb(3) * u_iv) * log1m_div_u(arb(3), u_iv)
+            + ((arb(1) + arb(3) * s2 * (arb(1) - arb(4) * u_iv)) / s2).log()
+        )
+        assert lr > 0, f"Uniform A1(f2) > A1(f1) failed at idx={idx}"
+        if lr.lower() < min_sec_lr.lower():
+            min_sec_lr = lr
+
+    # Part B: Certified crossing intervals (t_lo^sec(n), t_hi^sec(n)) for representative dimensions
     crossings = {}
     for n in (3, 4, 5, 6, 8, 10, 20, 50):
         def sec_diff(t_arb):
@@ -745,7 +787,11 @@ def run_block8():
             "t_hi_sec": arb_iv_dict(t_hi, 12),
             "f1_instab_3_over_np2": arb_iv_dict(frac_to_arb(Fraction(3, n + 2)), 10),
         }
-    return {"section_crossings": crossings}
+    return {
+        "all_n_ge_3_certified": True,
+        "min_log_ratio_n_ge_25": min_sec_lr.lower().str(8, radius=False),
+        "section_crossings": crossings,
+    }
 
 
 def main():

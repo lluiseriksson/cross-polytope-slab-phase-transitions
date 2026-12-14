@@ -188,9 +188,14 @@ def test_block7_symbolic_derivatives_exact():
 
 
 def test_thm4b_exact_algebraic_identities():
-    t, s, x = sp.symbols("t s x")
+    t, s, x, m = sp.symbols("t s x m")
     # Case 1a factorization: (5t - 6t^3)^2 - 4(1 - t^2) = (2t^2 - 1)(18t^4 - 21t^2 + 4)
     assert sp.simplify((5 * t - 6 * t ** 3) ** 2 - 4 * (1 - t ** 2) - (2 * t ** 2 - 1) * (18 * t ** 4 - 21 * t ** 2 + 4)) == 0
     # Base case n=3 x-dominance identity:
     # 3(1+x)(s+t+tx) - 2(s+2t)(1+x+x^2) = (1-x)((s-t) + (2s+t)x)
     assert sp.simplify(3 * (1 + x) * (s + t + t * x) - 2 * (s + 2 * t) * (1 + x + x ** 2) - (1 - x) * ((s - t) + (2 * s + t) * x)) == 0
+    # Wallis monotonicity telescoping identities:
+    g_up = m + sp.Rational(1, 4)
+    assert sp.simplify(g_up.subs(m, m + 1) * (2 * m + 1) ** 2 - g_up * (2 * m + 2) ** 2 - sp.Rational(1, 4)) == 0
+    g_lo = m + sp.Rational(1, 4) + sp.Rational(1, 32) / m
+    assert sp.simplify(g_lo.subs(m, m + 1) * (2 * m + 1) ** 2 - g_lo * (2 * m + 2) ** 2 + (3 * m + 4) / (32 * m * (m + 1))) == 0
